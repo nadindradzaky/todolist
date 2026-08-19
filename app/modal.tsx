@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -12,9 +12,8 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { addTodo, updateTodo } from '@/lib/database';
-import { Todo } from '@/types/todo';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTodoStore } from '@/stores/todo-store';
 
 type Priority = 'low' | 'medium' | 'high';
 
@@ -31,11 +30,12 @@ export default function ModalScreen() {
   const isDark = colorScheme === 'dark';
 
   const isEdit = !!params.id;
+  const add = useTodoStore((state) => state.add);
+  const update = useTodoStore((state) => state.update);
 
   const [title, setTitle] = useState(params.title ?? '');
   const [description, setDescription] = useState(params.description ?? '');
   const [priority, setPriority] = useState<Priority>((params.priority as Priority) ?? 'medium');
-  const [completed, setCompleted] = useState(false);
 
   const theme = {
     bg: isDark ? '#0F0F1A' : '#F5F5FF',
@@ -57,13 +57,13 @@ export default function ModalScreen() {
     }
 
     if (isEdit && params.id) {
-      updateTodo(Number(params.id), {
+      update(Number(params.id), {
         title: title.trim(),
         description: description.trim(),
         priority,
       });
     } else {
-      addTodo({
+      add({
         title: title.trim(),
         description: description.trim(),
         priority,

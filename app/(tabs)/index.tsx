@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,13 +8,12 @@ import {
   Alert,
   StatusBar,
   Platform,
-  Animated,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { initDatabase, getAllTodos, toggleTodo, deleteTodo } from '@/lib/database';
 import { Todo } from '@/types/todo';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTodoStore } from '@/stores/todo-store';
 
 const PRIORITY_CONFIG = {
   high: { color: '#FF4B4B', label: 'High', icon: 'flame' as const },
@@ -23,8 +22,12 @@ const PRIORITY_CONFIG = {
 };
 
 export default function TodoScreen() {
-  const [todos, setTodos] = useState<Todo[]>([]);
-  const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
+  const todos = useTodoStore((state) => state.todos);
+  const filter = useTodoStore((state) => state.filter);
+  const initialize = useTodoStore((state) => state.initialize);
+  const setFilter = useTodoStore((state) => state.setFilter);
+  const toggle = useTodoStore((state) => state.toggle);
+  const remove = useTodoStore((state) => state.remove);
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
@@ -46,15 +49,9 @@ export default function TodoScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      initDatabase();
-      loadTodos();
-    }, [])
+      initialize();
+    }, [initialize])
   );
-
-  function loadTodos() {
-    const data = getAllTodos();
-    setTodos(data);
-  }
 
   const filtered = todos.filter((t) => {
     if (filter === 'active') return !t.completed;
@@ -67,8 +64,7 @@ export default function TodoScreen() {
   const progress = totalCount === 0 ? 0 : completedCount / totalCount;
 
   function handleToggle(todo: Todo) {
-    toggleTodo(todo.id, !todo.completed);
-    loadTodos();
+    toggle(todo.id, !todo.completed);
   }
 
   function handleDelete(id: number) {
@@ -78,8 +74,7 @@ export default function TodoScreen() {
         text: 'Hapus',
         style: 'destructive',
         onPress: () => {
-          deleteTodo(id);
-          loadTodos();
+          remove(id);
         },
       },
     ]);
